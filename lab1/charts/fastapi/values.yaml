@@ -30,4 +30,4 @@ resources:
 env:
   OTEL_SERVICE_NAME: lab1-fastapi
   ENVIRONMENT: lab1
-  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger.monitoring.svc.cluster.local:4318/v1/traces

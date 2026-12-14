@@ -1,0 +1,49 @@
+
+daemonset:
+  enabled: true
+  autoscaling:
+    enabled: false
+
+config:
+  enabled: true
+  logLevel: info
+  logFormat: logfmt
+  serverPort: 3101
+
+  clients:
+    - url: http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push
+
+  positions:
+    filename: /run/promtail/positions.yaml
+
+  enableTracing: false
+
+  snippets:
+    pipelineStages:
+      - cri: {}
+
+    addScrapeJobLabel: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+defaultVolumes:
+  - name: run
+    hostPath:
+      path: /run/promtail
+  - name: pods
+    hostPath:
+      path: /var/log/pods
+
+defaultVolumeMounts:
+  - name: run
+    mountPath: /run/promtail
+  - name: pods
+    mountPath: /var/log/pods
+    readOnly: true
+

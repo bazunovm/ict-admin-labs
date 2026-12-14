@@ -1,0 +1,166 @@
+# Prometheus server configuration
+server:
+  # How often Prometheus evaluates its rules
+  global:
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    evaluation_interval: 15s
+
+  # Prometheus container resources
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # Persistent storage for metrics
+  persistentVolume:
+    enabled: true
+    size: 5Gi
+
+  # Keep metrics for 3 days
+  retention: "3d"
+
+# Scrape jobs
+scrapeConfigs:
+  prometheus:
+    enabled: true
+    job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090
+
+  kubernetes-api-servers:
+    enabled: false
+
+  kubernetes-nodes:
+    enabled: false
+
+  kubernetes-nodes-cadvisor:
+    enabled: false
+
+  kubernetes-service-endpoints:
+    enabled: false
+
+  kubernetes-service-endpoints-slow:
+    enabled: false
+
+  prometheus-pushgateway:
+    enabled: false
+
+  kubernetes-services:
+    enabled: false
+
+  kubernetes-pods:
+    enabled: false
+
+  kubernetes-pods-slow:
+    enabled: false
+
+  # Our FastAPI application
+  fastapi:
+    enabled: true
+    job_name: fastapi
+    scrape_interval: 5s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - lab1-fastapi.lab1.svc.cluster.local:80
+
+# Disable additional exporters to save resources
+kube-state-metrics:
+  enabled: false
+
+prometheus-node-exporter:
+  enabled: false
+
+prometheus-pushgateway:
+  enabled: false
+
+# Alertmanager is required for the lab
+alertmanager:
+  enabled: true
+
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: fastapi-alerts
+        interval: 15s
+        rules:
+          - alert: HighErrorRate
+            expr: |
+              (
+                sum(rate(http_errors_total{job="fastapi"}[1m]))
+                /
+                clamp_min(sum(rate(http_requests_total{job="fastapi"}[1m])), 0.001)
+              ) > 0.05
+            for: 15s
+            labels:
+              severity: warning
+            annotations:
+              summary: "High HTTP error rate"
+              description: "FastAPI error rate is above 5%."
+
+          - alert: HighRequestRate
+            expr: |
+              sum(rate(http_requests_total{job="fastapi"}[1m])) > 2
+            for: 15s
+            labels:
+              severity: warning
+            annotations:
+              summary: "High request rate"
+              description: "FastAPI receives more than 2 requests per second."
+
+          - alert: HighP95Latency
+            expr: |
+              histogram_quantile(
+                0.95,
+                sum by (le) (
+                  rate(http_request_duration_seconds_bucket{job="fastapi"}[1m])
+                )
+              ) > 1
+            for: 15s
+            labels:
+              severity: warning
+            annotations:
+              summary: "High p95 latency"
+              description: "FastAPI p95 response time is above 1 second."
+
+alertmanager:
+  enabled: true
+
+  config:
+    enabled: true
+
+    global: {}
+
+    route:
+      receiver: telegram
+      group_by:
+        - alertname
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 3h
+
+    receivers:
+      - name: telegram
+        telegram_configs:
+          - bot_token_file: /etc/alertmanager/secrets/bot-token
+            chat_id: 890885511
+            send_resolved: true
+            parse_mode: HTML
+            message: |
+              {{ range .Alerts }}
+              <b>{{ .Status | toUpper }}: {{ .Labels.alertname }}</b>
+              {{ .Annotations.summary }}
+              {{ .Annotations.description }}
+              Severity: {{ .Labels.severity }}
+              {{ end }}
+
+  extraSecretMounts:
+    - name: telegram-secret
+      mountPath: /etc/alertmanager/secrets
+      secretName: alertmanager-telegram
+      readOnly: true
