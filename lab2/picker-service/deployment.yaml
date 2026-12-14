@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: picker-service
+  namespace: lab2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: picker-service
+  template:
+    metadata:
+      labels:
+        app: picker-service
+    spec:
+      containers:
+        - name: picker-service
+          image: localhost/picker-service:1.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "my-cluster-kafka-bootstrap.lab2.svc:9092"
+            - name: KAFKA_TOPIC
+              value: "orders"
+            - name: KAFKA_GROUP_ID
+              value: "picker-group"
+            - name: INSTANCE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 256Mi
+              cpu: 500m
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: picker-service
+  namespace: lab2
+spec:
+  selector:
+    app: picker-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP

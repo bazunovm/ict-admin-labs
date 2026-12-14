@@ -1,0 +1,25 @@
+yamlApplicationConfig:
+  kafka:
+    clusters:
+      - name: my-cluster
+        bootstrapServers: my-cluster-kafka-bootstrap.lab2.svc:9092
+
+  auth:
+    type: disabled
+
+  management:
+    health:
+      ldap:
+        enabled: false
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources:
+  requests:
+    memory: 128Mi
+    cpu: 100m
+  limits:
+    memory: 384Mi
+    cpu: 500m
