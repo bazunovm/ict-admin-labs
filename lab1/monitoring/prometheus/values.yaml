@@ -69,6 +69,26 @@ scrapeConfigs:
       - targets:
           - lab1-fastapi.lab1.svc.cluster.local:80
 
+  # Kafka broker metrics
+  kafka:
+    enabled: true
+    job_name: kafka
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - kafka-metrics.lab2.svc.cluster.local:9404
+
+  # Kafka Exporter
+  kafka-exporter:
+    enabled: true
+    job_name: kafka-exporter
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - kafka-exporter.lab2.svc.cluster.local:9308
+
 # Disable additional exporters to save resources
 kube-state-metrics:
   enabled: false
@@ -127,6 +147,41 @@ serverFiles:
             annotations:
               summary: "High p95 latency"
               description: "FastAPI p95 response time is above 1 second."
+
+      - name: kafka-alerts
+        interval: 15s
+        rules:
+          - alert: KafkaBrokerDown
+            expr: up{job="kafka"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Kafka broker is down"
+              description: "Prometheus cannot scrape Kafka broker metrics."
+
+          - alert: KafkaHighConsumerLag
+            expr: |
+              sum(kafka_consumergroup_lag{
+                consumergroup="picker-group",
+                topic="orders"
+              }) > 100
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Kafka consumer lag is high"
+              description: "Consumer group picker-group has more than 100 pending messages."
+
+          - alert: KafkaNoConsumers
+            expr: kafka_consumergroup_members{consumergroup="picker-group"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Kafka has no active consumers"
+              description: "Consumer group picker-group has no active members."
+
 
 alertmanager:
   enabled: true
