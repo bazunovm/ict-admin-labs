@@ -109,6 +109,16 @@ scrapeConfigs:
       - targets:
           - lab3-postgres-postgresql-primary-metrics.lab3.svc.cluster.local:9187
 
+  # Elasticsearch Exporter
+  elasticsearch:
+    enabled: true
+    job_name: elasticsearch
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - elasticsearch-exporter.lab4.svc.cluster.local:9114
+
 
 # Disable additional exporters to save resources
 kube-state-metrics:
@@ -236,7 +246,40 @@ serverFiles:
               summary: "PostgreSQL replica lost its standby role"
               description: "The PostgreSQL node monitored as replica is no longer in recovery mode."
 
+      - name: elasticsearch-alerts
+        rules:
+          - alert: ElasticsearchClusterRed
+            expr: elasticsearch_cluster_health_status{color="red"} == 1
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Elasticsearch cluster is RED"
+              description: "At least one primary shard is unassigned. Elasticsearch data may be unavailable."
 
+          - alert: ElasticsearchHighJvmHeap
+            expr: |
+              100 *
+              elasticsearch_jvm_memory_used_bytes{area="heap"}
+              /
+              elasticsearch_jvm_memory_max_bytes{area="heap"} > 85
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Elasticsearch JVM heap usage is high"
+              description: "JVM heap usage has remained above 85% for 5 minutes."
+
+          - alert: ElasticsearchExporterDown
+            expr: up{job="elasticsearch"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Elasticsearch exporter is unavailable"
+              description: "Prometheus cannot scrape Elasticsearch metrics."
+
+                
 alertmanager:
   enabled: true
 

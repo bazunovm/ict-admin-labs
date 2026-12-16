@@ -1,0 +1,8 @@
+
+apiVersion: v2
+name: log-generator
+description: FastAPI application that generates logs and sends them to Elasticsearch
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+
