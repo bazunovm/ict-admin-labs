@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lab3-app
+  namespace: lab3
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: lab3.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: lab3-app
+                port:
+                  number: 80

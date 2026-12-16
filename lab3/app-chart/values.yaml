@@ -1,0 +1,28 @@
+replicaCount: 1
+
+image:
+  repository: docker.io/library/lab3-app
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+database:
+  name: labdb
+  user: labuser
+  port: 5432
+  primaryHost: lab3-postgres-postgresql-primary.lab3.svc.cluster.local
+  replicaHost: lab3-postgres-postgresql-read.lab3.svc.cluster.local
+  existingSecret: postgres-credentials
+  passwordKey: password
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi

@@ -89,6 +89,27 @@ scrapeConfigs:
       - targets:
           - kafka-exporter.lab2.svc.cluster.local:9308
 
+  # PostgreSQL Primary
+  postgres-primary:
+    enabled: true
+    job_name: postgres-primary
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - lab3-postgres-postgresql-read-metrics.lab3.svc.cluster.local:9187
+
+  # PostgreSQL Replica
+  postgres-replica:
+    enabled: true
+    job_name: postgres-replica
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - lab3-postgres-postgresql-primary-metrics.lab3.svc.cluster.local:9187
+
+
 # Disable additional exporters to save resources
 kube-state-metrics:
   enabled: false
@@ -181,6 +202,39 @@ serverFiles:
             annotations:
               summary: "Kafka has no active consumers"
               description: "Consumer group picker-group has no active members."
+
+      - name: postgres-alerts
+        interval: 15s
+        rules:
+        # Exporter недоступен
+          - alert: PostgreSQLExporterDown
+            expr: up{job=~"postgres-primary|postgres-replica"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "PostgreSQL exporter is unavailable"
+              description: "Prometheus cannot scrape a PostgreSQL metrics endpoint."
+
+        # Большое отставание реплики
+          - alert: PostgreSQLReplicationLagHigh
+            expr: pg_replication_lag_seconds{job="postgres-replica"} > 5
+            for: 1m
+            labels:
+              severity: warning
+            annotations:
+              summary: "PostgreSQL replication lag is high"
+              description: "Replica replication lag has exceeded 5 seconds for 1 minute."
+
+        # Реплика неожиданно перестала быть репликой
+          - alert: PostgreSQLReplicaRoleLost
+            expr: pg_replication_is_replica{job="postgres-replica"} == 0
+            for: 30s
+            labels:
+              severity: critical
+            annotations:
+              summary: "PostgreSQL replica lost its standby role"
+              description: "The PostgreSQL node monitored as replica is no longer in recovery mode."
 
 
 alertmanager:

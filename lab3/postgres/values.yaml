@@ -1,0 +1,37 @@
+architecture: replication
+
+auth:
+  enablePostgresUser: true
+  username: labuser
+  database: labdb
+  replicationUsername: repl_user
+  metricsUsername: postgres_exporter
+  existingSecret: postgres-credentials
+  secretKeys:
+    adminPasswordKey: postgres-password
+    userPasswordKey: password
+    replicationPasswordKey: replication-password
+    metricsPasswordKey: metrics-password
+
+replication:
+  synchronousCommit: "off"
+  numSynchronousReplicas: 0
+
+primary:
+  resourcesPreset: nano
+  persistence:
+    enabled: true
+    storageClass: local-path
+    size: 2Gi
+
+readReplicas:
+  replicaCount: 1
+  resourcesPreset: nano
+  persistence:
+    enabled: true
+    storageClass: local-path
+    size: 2Gi
+
+metrics:
+  enabled: true
+  resourcesPreset: nano
