@@ -7,5 +7,5 @@ Repository for ICT Administration laboratory assignments.
 - [Lab 1 — Full Monitoring of a Small Service](lab1)
 - [Lab 2 - Kafka for 2 small services](lab2)
 - [Lab 3 - Databases](lab3)
-- Lab 4
+- [Lab 4 - Elasticsearch](lab4)
 - Lab 5
