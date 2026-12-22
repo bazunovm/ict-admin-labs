@@ -30,7 +30,12 @@ def get_tasks(
             detail="Invalid API token",
         )
 
-    return [
+    tasks = [
         {"id": 1, "title": "Configure monitoring", "status": "done"},
         {"id": 2, "title": "Prepare release", "status": "in_progress"},
     ]
+
+    return {
+        "items": tasks,
+        "count": len(tasks),
+    }
