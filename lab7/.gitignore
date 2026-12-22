@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+
+nginx/certs/*.key
+nginx/certs/*.pem
+monitoring/grafana/data/
