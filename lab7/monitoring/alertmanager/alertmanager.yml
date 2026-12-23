@@ -1,0 +1,24 @@
+global: {}
+
+route:
+  receiver: telegram
+  group_by:
+    - alertname
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 3h
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/secrets/bot-token
+        chat_id: 890885511
+        send_resolved: true
+        parse_mode: HTML
+        message: |
+          {{ range .Alerts }}
+          <b>{{ .Status | toUpper }}: {{ .Labels.alertname }}</b>
+          {{ .Annotations.summary }}
+          {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          {{ end }}
