@@ -8,4 +8,4 @@ Repository for ICT Administration laboratory assignments.
 - [Lab 2 - Kafka for 2 small services](lab2)
 - [Lab 3 - Databases](lab3)
 - [Lab 4 - Elasticsearch](lab4)
-- Lab 5
+- [Lab 5 - n8n](lab7)
